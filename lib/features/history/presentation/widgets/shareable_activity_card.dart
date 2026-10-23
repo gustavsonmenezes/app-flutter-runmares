@@ -4,7 +4,9 @@ import 'package:runmares/core/formatters/distance_unit.dart';
 import 'package:runmares/core/formatters/metric_formatters.dart';
 import 'package:runmares/core/widgets/map_style.dart';
 import 'package:runmares/core/widgets/route_map.dart';
+import 'package:runmares/features/elevation/domain/elevation_info.dart';
 import 'package:runmares/features/history/domain/activity_details.dart';
+import 'package:runmares/features/location_info/domain/location_address.dart';
 import 'package:runmares/features/recording/domain/pace_calculator.dart';
 import 'package:runmares/features/recording/domain/pace_color_calculator.dart';
 import 'package:runmares/features/recording/presentation/extensions/activity_type_presentation.dart';
@@ -16,12 +18,16 @@ class ShareableActivityCard extends StatelessWidget {
     required this.details,
     this.unit = DistanceUnit.kilometers,
     this.weatherInfo,
+    this.locationAddress,
+    this.elevationInfo,
     super.key,
   });
 
   final ActivityDetails details;
   final DistanceUnit unit;
   final WeatherInfo? weatherInfo;
+  final LocationAddress? locationAddress;
+  final ElevationInfo? elevationInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +40,9 @@ class ShareableActivityCard extends StatelessWidget {
     );
     final pace = MetricFormatters.pace(avgPaceSec, unit);
     final formattedDate = MetricFormatters.dateTime(summary.startedAt);
-    final coloredSegments = PaceColorCalculator.calculateSegments(details.segments);
+    final coloredSegments = PaceColorCalculator.calculateSegments(
+      details.segments,
+    );
 
     return Container(
       width: 360,
@@ -70,14 +78,28 @@ class ShareableActivityCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
-                'RunMares',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 20,
-                  letterSpacing: 0.5,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'RunMares',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  if (locationAddress != null)
+                    Text(
+                      locationAddress!.shortLocationLabel,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                ],
               ),
               const Spacer(),
               Text(
@@ -119,8 +141,10 @@ class ShareableActivityCard extends StatelessWidget {
                 value: '$pace /${unit.label}',
               ),
               _StatItem(
-                label: 'TEMPO',
-                value: duration,
+                label: elevationInfo != null ? 'ELEVAÇÃO' : 'TEMPO',
+                value: elevationInfo != null
+                    ? '+${elevationInfo!.elevationGainMeters.round()} m'
+                    : duration,
               ),
             ],
           ),

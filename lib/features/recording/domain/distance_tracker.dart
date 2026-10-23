@@ -22,8 +22,6 @@ class DistanceTracker {
 
   /// Devolve `true` quando o ponto entrou no trajeto.
   bool add(TrackPoint point) {
-    if (point.accuracyMeters > maxAccuracyMeters) return false;
-
     final last = _lastPoint;
     if (last == null) {
       _segments.add([point]);
@@ -31,6 +29,8 @@ class DistanceTracker {
       _hasAcceptedPoint = true;
       return true;
     }
+
+    if (point.accuracyMeters > maxAccuracyMeters) return false;
 
     final elapsedSeconds =
         point.timestamp.difference(last.timestamp).inMilliseconds / 1000;

@@ -72,10 +72,14 @@ class _WeatherBadgeState extends State<WeatherBadge> {
                 style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(width: 8),
-              Text(
-                '${weather.temperatureC.round()}°C · ${weather.conditionLabel} · Vento ${weather.windSpeedKmH.round()} km/h',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  '${weather.temperatureC.round()}°C · ${weather.conditionLabel} · Vento ${weather.windSpeedKmH.round()} km/h',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

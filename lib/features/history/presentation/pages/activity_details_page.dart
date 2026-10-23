@@ -10,9 +10,14 @@ import 'package:runmares/core/formatters/metric_formatters.dart';
 import 'package:runmares/core/widgets/map_style.dart';
 import 'package:runmares/core/widgets/route_map.dart';
 import 'package:runmares/features/ai_coach/presentation/widgets/ai_coach_card.dart';
+import 'package:runmares/features/elevation/data/open_elevation_service.dart';
+import 'package:runmares/features/elevation/domain/elevation_info.dart';
+import 'package:runmares/features/elevation/presentation/widgets/elevation_profile_chart.dart';
 import 'package:runmares/features/history/domain/activity_details.dart';
 import 'package:runmares/features/history/presentation/providers/history_providers.dart';
 import 'package:runmares/features/history/presentation/widgets/shareable_activity_card.dart';
+import 'package:runmares/features/location_info/data/nominatim_geocoding_service.dart';
+import 'package:runmares/features/location_info/domain/location_address.dart';
 import 'package:runmares/features/recording/domain/pace_calculator.dart';
 import 'package:runmares/features/recording/domain/pace_color_calculator.dart';
 import 'package:runmares/features/recording/presentation/extensions/activity_type_presentation.dart';
@@ -78,8 +83,39 @@ class _DetailsContent extends StatefulWidget {
 
 class _DetailsContentState extends State<_DetailsContent> {
   final ScreenshotController _screenshotController = ScreenshotController();
+  final NominatimGeocodingService _geocodingService =
+      NominatimGeocodingService();
+  final OpenElevationService _elevationService = OpenElevationService();
+
   WeatherInfo? _weatherInfo;
+  LocationAddress? _locationAddress;
+  ElevationInfo? _elevationInfo;
   bool _isSharing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchExtraInfo();
+  }
+
+  void _fetchExtraInfo() {
+    final points = widget.details.segments.expand((s) => s).toList();
+    if (points.isNotEmpty) {
+      final firstPoint = points.first;
+      _geocodingService
+          .getAddress(
+            latitude: firstPoint.latitude,
+            longitude: firstPoint.longitude,
+          )
+          .then((addr) {
+            if (mounted && addr != null) setState(() => _locationAddress = addr);
+          });
+
+      _elevationService.getElevationInfo(points).then((elev) {
+        if (mounted && elev != null) setState(() => _elevationInfo = elev);
+      });
+    }
+  }
 
   Future<void> _shareCard() async {
     if (_isSharing) return;
@@ -93,6 +129,8 @@ class _DetailsContentState extends State<_DetailsContent> {
             details: widget.details,
             unit: widget.unit,
             weatherInfo: _weatherInfo,
+            locationAddress: _locationAddress,
+            elevationInfo: _elevationInfo,
           ),
         ),
         delay: const Duration(milliseconds: 100),
@@ -121,7 +159,9 @@ class _DetailsContentState extends State<_DetailsContent> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Não foi possível gerar a imagem de compartilhamento.'),
+            content: Text(
+              'Não foi possível gerar a imagem de compartilhamento.',
+            ),
           ),
         );
       }
@@ -133,13 +173,36 @@ class _DetailsContentState extends State<_DetailsContent> {
   @override
   Widget build(BuildContext context) {
     final summary = widget.details.summary;
-    final coloredSegments = PaceColorCalculator.calculateSegments(widget.details.segments);
+    final coloredSegments = PaceColorCalculator.calculateSegments(
+      widget.details.segments,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.screenPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_locationAddress != null) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.location_on_rounded,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  _locationAddress!.shortLocationLabel,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+          ],
           Text(
             '${summary.type.label} · '
             '${MetricFormatters.dateTime(summary.startedAt)}',
@@ -179,6 +242,10 @@ class _DetailsContentState extends State<_DetailsContent> {
               elapsed: summary.duration,
             ),
           ),
+          if (_elevationInfo != null) ...[
+            const SizedBox(height: AppSpacing.itemGap),
+            ElevationProfileChart(info: _elevationInfo!),
+          ],
           const SizedBox(height: AppSpacing.screenPadding),
           AiCoachCard(
             details: widget.details,
