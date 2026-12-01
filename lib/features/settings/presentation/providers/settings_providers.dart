@@ -26,6 +26,10 @@ final themeModeProvider = Provider<ThemeMode>(
   (ref) => ref.watch(settingsProvider.select((s) => s.themeMode)),
 );
 
+final weeklyGoalKmProvider = Provider<double>(
+  (ref) => ref.watch(settingsProvider.select((s) => s.weeklyGoalKm)),
+);
+
 class SettingsController extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.read(settingsRepositoryProvider).load();
@@ -44,6 +48,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> selectThemeMode(ThemeMode mode) {
     return _update(state.copyWith(themeMode: mode));
+  }
+
+  Future<void> selectWeeklyGoalKm(double km) {
+    return _update(state.copyWith(weeklyGoalKm: km));
   }
 
   Future<void> _update(AppSettings next) async {

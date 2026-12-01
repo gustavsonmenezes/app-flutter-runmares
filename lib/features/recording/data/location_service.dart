@@ -5,8 +5,6 @@ import 'package:runmares/features/recording/domain/track_point.dart';
 
 class LocationService {
   static const int _distanceFilterMeters = 5;
-  static const String _notificationTitle = 'RunMares';
-  static const String _notificationText = 'Gravando sua atividade';
 
   Stream<TrackPoint> watchPosition() async* {
     await _ensureAccess();
@@ -17,20 +15,13 @@ class LocationService {
 
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
-  // No Android, a notificação fixa mantém o GPS ativo com a tela apagada.
-  // No iOS, o mesmo efeito vem do modo de localização em segundo plano.
   LocationSettings _buildSettings() {
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return AndroidSettings(
           accuracy: LocationAccuracy.high,
           distanceFilter: _distanceFilterMeters,
-          foregroundNotificationConfig: const ForegroundNotificationConfig(
-            notificationTitle: _notificationTitle,
-            notificationText: _notificationText,
-            enableWakeLock: true,
-            setOngoing: true,
-          ),
+          intervalDuration: const Duration(seconds: 1),
         );
       case TargetPlatform.iOS:
         return AppleSettings(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:runmares/app/theme/app_colors.dart';
 import 'package:runmares/core/constants/app_spacing.dart';
 import 'package:runmares/core/formatters/distance_unit.dart';
 import 'package:runmares/core/widgets/map_style.dart';
@@ -53,6 +54,48 @@ class SettingsPage extends ConsumerWidget {
               onSelectionChanged: (selection) {
                 controller.selectThemeMode(selection.first);
               },
+            ),
+            const SizedBox(height: AppSpacing.screenPadding),
+            Text('Meta Semanal de Distância', style: textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.itemGap),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.remove_rounded),
+                  onPressed: settings.weeklyGoalKm > 5.0
+                      ? () => controller.selectWeeklyGoalKm(
+                            (settings.weeklyGoalKm - 5.0).clamp(5.0, 100.0),
+                          )
+                      : null,
+                ),
+                const SizedBox(width: 16),
+                Text(
+                  '${settings.weeklyGoalKm.round()} km',
+                  style: textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.add_rounded),
+                  onPressed: settings.weeklyGoalKm < 100.0
+                      ? () => controller.selectWeeklyGoalKm(
+                            (settings.weeklyGoalKm + 5.0).clamp(5.0, 100.0),
+                          )
+                      : null,
+                ),
+              ],
+            ),
+            Slider(
+              value: settings.weeklyGoalKm.clamp(5.0, 100.0),
+              min: 5.0,
+              max: 100.0,
+              divisions: 19,
+              activeColor: AppColors.primary,
+              label: '${settings.weeklyGoalKm.round()} km',
+              onChanged: (value) => controller.selectWeeklyGoalKm(value),
             ),
             const SizedBox(height: AppSpacing.screenPadding),
             Text('Unidade de distância', style: textTheme.titleMedium),

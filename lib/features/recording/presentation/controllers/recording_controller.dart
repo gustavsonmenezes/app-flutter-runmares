@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' hide ActivityType;
 import 'package:runmares/features/auth/data/auth_repository_provider.dart';
 import 'package:runmares/features/history/data/activity_repository_provider.dart';
 import 'package:runmares/features/history/domain/recorded_activity.dart';
+import 'package:runmares/features/history/domain/usecases/save_activity_usecase.dart';
 import 'package:runmares/features/recording/data/flutter_tts_audio_announcer.dart';
 import 'package:runmares/features/recording/data/location_service.dart';
 import 'package:runmares/features/recording/data/recording_draft_repository_provider.dart';
@@ -28,6 +30,11 @@ final locationServiceProvider = Provider<LocationService>(
 final audioAnnouncerProvider = Provider<AudioAnnouncer>(
   (ref) => FlutterTtsAudioAnnouncer(),
 );
+
+final saveActivityUseCaseProvider = Provider<SaveActivityUseCase>((ref) {
+  final repository = ref.watch(activityRepositoryProvider);
+  return SaveActivityUseCase(repository);
+});
 
 final recordingControllerProvider =
     NotifierProvider<RecordingController, RecordingState>(
@@ -89,6 +96,7 @@ class RecordingController extends Notifier<RecordingState> {
     );
     _beginDraft(startedAt);
     _startTracking();
+    _captureInitialPoint();
   }
 
   void pause() {
@@ -137,6 +145,28 @@ class RecordingController extends Notifier<RecordingState> {
     state = RecordingState(activityType: state.activityType);
   }
 
+  Future<void> _captureInitialPoint() async {
+    try {
+      final pos = await Geolocator.getLastKnownPosition() ??
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 2),
+            ),
+          );
+      if (state.status == RecordingStatus.recording) {
+        _onPoint(
+          TrackPoint(
+            latitude: pos.latitude,
+            longitude: pos.longitude,
+            accuracyMeters: pos.accuracy,
+            timestamp: DateTime.now(),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
   Future<void> _saveActivity() async {
     final startedAt = _startedAt;
     final segments = _tracker.segments;
@@ -162,7 +192,8 @@ class RecordingController extends Notifier<RecordingState> {
 
     state = state.copyWith(saveStatus: ActivitySaveStatus.saving);
     try {
-      await ref.read(activityRepositoryProvider).save(activity);
+      final saveActivity = ref.read(saveActivityUseCaseProvider);
+      await saveActivity(activity);
       _updateSaveStatus(ActivitySaveStatus.saved);
       // O rascunho só some depois que a atividade foi salva de verdade.
       _discardDraft();
@@ -261,6 +292,7 @@ class RecordingController extends Notifier<RecordingState> {
     var next = state.copyWith(
       distanceMeters: _tracker.totalMeters,
       routeSegments: _tracker.segments,
+      clearLocationFailure: true,
     );
 
     if (accepted) {
@@ -276,9 +308,8 @@ class RecordingController extends Notifier<RecordingState> {
     final enabled = ref.read(audioAnnouncementsEnabledProvider);
     if (!enabled) return;
 
-    final kmMilestone = _announcementTracker.checkNewKilometerMilestone(
-      currentDistanceMeters,
-    );
+    final kmMilestone =
+        _announcementTracker.checkNewKilometerMilestone(currentDistanceMeters);
     if (kmMilestone != null) {
       final announcer = ref.read(audioAnnouncerProvider);
       unawaited(

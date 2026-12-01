@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:runmares/app/theme/app_colors.dart';
 import 'package:runmares/features/ai_coach/domain/ai_coach_service.dart';
+import 'package:runmares/features/ai_coach/domain/usecases/analyze_activity_usecase.dart';
 import 'package:runmares/features/history/domain/activity_details.dart';
 import 'package:runmares/features/weather/domain/weather_info.dart';
 
@@ -19,13 +20,14 @@ class AiCoachCard extends StatefulWidget {
 }
 
 class _AiCoachCardState extends State<AiCoachCard> {
-  final AiCoachService _coachService = AiCoachService();
+  final AnalyzeActivityUseCase _analyzeUseCase =
+      AnalyzeActivityUseCase(AiCoachService());
   late Future<CoachAnalysis> _analysisFuture;
 
   @override
   void initState() {
     super.initState();
-    _analysisFuture = _coachService.analyzeActivity(widget.details);
+    _analysisFuture = _analyzeUseCase(widget.details);
   }
 
   @override
