@@ -13,6 +13,11 @@ import 'package:runmares/features/ai_coach/presentation/widgets/ai_coach_card.da
 import 'package:runmares/features/elevation/data/open_elevation_service.dart';
 import 'package:runmares/features/elevation/domain/elevation_info.dart';
 import 'package:runmares/features/elevation/presentation/widgets/elevation_profile_chart.dart';
+import 'package:runmares/features/heart_rate/data/repositories/heart_rate_repository_impl.dart';
+import 'package:runmares/features/heart_rate/domain/heart_rate_info.dart';
+import 'package:runmares/features/heart_rate/domain/usecases/get_heart_rate_usecase.dart';
+import 'package:runmares/features/heart_rate/presenter/widgets/heart_rate_badge.dart';
+import 'package:runmares/features/heart_rate/presenter/widgets/heart_rate_zones_chart.dart';
 import 'package:runmares/features/history/domain/activity_details.dart';
 import 'package:runmares/features/history/presentation/providers/history_providers.dart';
 import 'package:runmares/features/history/presentation/widgets/shareable_activity_card.dart';
@@ -86,10 +91,14 @@ class _DetailsContentState extends State<_DetailsContent> {
   final NominatimGeocodingService _geocodingService =
       NominatimGeocodingService();
   final OpenElevationService _elevationService = OpenElevationService();
+  final GetHeartRateUseCase _heartRateUseCase = GetHeartRateUseCase(
+    HeartRateRepositoryImpl(),
+  );
 
   WeatherInfo? _weatherInfo;
   LocationAddress? _locationAddress;
   ElevationInfo? _elevationInfo;
+  HeartRateInfo? _heartRateInfo;
   bool _isSharing = false;
 
   @override
@@ -99,7 +108,16 @@ class _DetailsContentState extends State<_DetailsContent> {
   }
 
   void _fetchExtraInfo() {
+    final summary = widget.details.summary;
     final points = widget.details.segments.expand((s) => s).toList();
+
+    _heartRateUseCase(
+      startedAt: summary.startedAt,
+      duration: summary.duration,
+    ).then((hr) {
+      if (mounted && hr != null) setState(() => _heartRateInfo = hr);
+    });
+
     if (points.isNotEmpty) {
       final firstPoint = points.first;
       _geocodingService
@@ -131,6 +149,7 @@ class _DetailsContentState extends State<_DetailsContent> {
             weatherInfo: _weatherInfo,
             locationAddress: _locationAddress,
             elevationInfo: _elevationInfo,
+            heartRateInfo: _heartRateInfo,
           ),
         ),
         delay: const Duration(milliseconds: 100),
@@ -232,6 +251,10 @@ class _DetailsContentState extends State<_DetailsContent> {
               if (mounted) setState(() => _weatherInfo = weather);
             },
           ),
+          if (_heartRateInfo != null) ...[
+            const SizedBox(height: AppSpacing.itemGap),
+            HeartRateBadge(info: _heartRateInfo!),
+          ],
           const SizedBox(height: AppSpacing.itemGap),
           RecordingMetrics(
             distanceMeters: summary.distanceMeters,
@@ -242,6 +265,10 @@ class _DetailsContentState extends State<_DetailsContent> {
               elapsed: summary.duration,
             ),
           ),
+          if (_heartRateInfo != null) ...[
+            const SizedBox(height: AppSpacing.itemGap),
+            HeartRateZonesChart(info: _heartRateInfo!),
+          ],
           if (_elevationInfo != null) ...[
             const SizedBox(height: AppSpacing.itemGap),
             ElevationProfileChart(info: _elevationInfo!),

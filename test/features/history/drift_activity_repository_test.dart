@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:runmares/core/database/app_database.dart';
 import 'package:runmares/features/history/data/drift_activity_repository.dart';
 import 'package:runmares/features/history/domain/recorded_activity.dart';
+import 'package:runmares/features/history/external/datasources/drift_activity_datasource.dart';
 import 'package:runmares/features/recording/domain/activity_type.dart';
 import 'package:runmares/features/recording/domain/track_point.dart';
 
@@ -38,7 +39,8 @@ void main() {
 
   setUp(() {
     database = AppDatabase(NativeDatabase.memory());
-    repository = DriftActivityRepository(database);
+    final datasource = DriftActivityDatasource(database);
+    repository = DriftActivityRepository(datasource);
   });
 
   tearDown(() => database.close());

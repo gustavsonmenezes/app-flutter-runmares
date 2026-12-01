@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart' hide ActivityType;
 import 'package:runmares/features/auth/data/auth_repository_provider.dart';
 import 'package:runmares/features/history/data/activity_repository_provider.dart';
 import 'package:runmares/features/history/domain/recorded_activity.dart';
+import 'package:runmares/features/history/domain/usecases/save_activity_usecase.dart';
 import 'package:runmares/features/recording/data/flutter_tts_audio_announcer.dart';
 import 'package:runmares/features/recording/data/location_service.dart';
 import 'package:runmares/features/recording/data/recording_draft_repository_provider.dart';
@@ -29,6 +30,11 @@ final locationServiceProvider = Provider<LocationService>(
 final audioAnnouncerProvider = Provider<AudioAnnouncer>(
   (ref) => FlutterTtsAudioAnnouncer(),
 );
+
+final saveActivityUseCaseProvider = Provider<SaveActivityUseCase>((ref) {
+  final repository = ref.watch(activityRepositoryProvider);
+  return SaveActivityUseCase(repository);
+});
 
 final recordingControllerProvider =
     NotifierProvider<RecordingController, RecordingState>(
@@ -186,7 +192,8 @@ class RecordingController extends Notifier<RecordingState> {
 
     state = state.copyWith(saveStatus: ActivitySaveStatus.saving);
     try {
-      await ref.read(activityRepositoryProvider).save(activity);
+      final saveActivity = ref.read(saveActivityUseCaseProvider);
+      await saveActivity(activity);
       _updateSaveStatus(ActivitySaveStatus.saved);
       // O rascunho só some depois que a atividade foi salva de verdade.
       _discardDraft();

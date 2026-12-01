@@ -24,6 +24,8 @@ import 'package:runmares/features/statistics/domain/statistics_calculator.dart';
 import 'package:runmares/features/statistics/presentation/providers/statistics_clock_provider.dart';
 import 'package:runmares/features/statistics/presentation/widgets/statistics_view.dart';
 import 'package:runmares/features/sync/presentation/providers/sync_providers.dart';
+import 'package:runmares/features/weekly_goal/domain/usecases/calculate_weekly_goal_usecase.dart';
+import 'package:runmares/features/weekly_goal/presenter/widgets/weekly_goal_ring_card.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -115,6 +117,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final activities = ref.watch(activitySummariesProvider);
     final now = ref.watch(statisticsClockProvider)();
     final unit = ref.watch(distanceUnitProvider);
+    final weeklyGoalKm = ref.watch(weeklyGoalKmProvider);
     final textTheme = Theme.of(context).textTheme;
     final name = email?.split('@').first;
 
@@ -150,6 +153,10 @@ class _HomePageState extends ConsumerState<HomePage> {
             _StartActivityHeroCard(
               onTap: () => context.push(AppRoutes.recording),
             ),
+            const SizedBox(height: 12),
+            _SmartRouteHeroCard(
+              onTap: () => context.push('/smart_routes'),
+            ),
             const SizedBox(height: AppSpacing.screenPadding),
             ...activities.when<List<Widget>>(
               loading: () => const [Center(child: CircularProgressIndicator())],
@@ -159,25 +166,35 @@ class _HomePageState extends ConsumerState<HomePage> {
                   textAlign: TextAlign.center,
                 ),
               ],
-              data: (items) => [
-                Text(
-                  'Esta semana',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+              data: (items) {
+                final weeklyGoalInfo = const CalculateWeeklyGoalUseCase()(
+                  activities: items,
+                  targetKm: weeklyGoalKm,
+                  now: now,
+                );
+
+                return [
+                  WeeklyGoalRingCard(info: weeklyGoalInfo),
+                  const SizedBox(height: AppSpacing.screenPadding),
+                  Text(
+                    'Esta semana',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.itemGap),
-                StatisticsView(
-                  statistics: StatisticsCalculator.calculate(
-                    activities: items,
-                    period: StatisticsPeriod.week,
-                    now: now,
+                  const SizedBox(height: AppSpacing.itemGap),
+                  StatisticsView(
+                    statistics: StatisticsCalculator.calculate(
+                      activities: items,
+                      period: StatisticsPeriod.week,
+                      now: now,
+                    ),
+                    unit: unit,
                   ),
-                  unit: unit,
-                ),
-                const SizedBox(height: AppSpacing.screenPadding),
-                _RecentActivities(items: items, unit: unit),
-              ],
+                  const SizedBox(height: AppSpacing.screenPadding),
+                  _RecentActivities(items: items, unit: unit),
+                ];
+              },
             ),
           ],
         ),
@@ -255,6 +272,80 @@ class _StartActivityHeroCard extends StatelessWidget {
                   Icons.arrow_forward_ios_rounded,
                   color: Colors.white,
                   size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SmartRouteHeroCard extends StatelessWidget {
+  const _SmartRouteHeroCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.4),
+          width: 1.5,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.shield_rounded,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Gerar Rota Inteligente & Segura',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Circuito circular com nota de segurança',
+                        style: TextStyle(
+                          color: AppColors.textSecondaryDark,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: AppColors.primary,
+                  size: 16,
                 ),
               ],
             ),

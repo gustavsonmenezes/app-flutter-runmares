@@ -5,6 +5,7 @@ import 'package:runmares/core/formatters/metric_formatters.dart';
 import 'package:runmares/core/widgets/map_style.dart';
 import 'package:runmares/core/widgets/route_map.dart';
 import 'package:runmares/features/elevation/domain/elevation_info.dart';
+import 'package:runmares/features/heart_rate/domain/heart_rate_info.dart';
 import 'package:runmares/features/history/domain/activity_details.dart';
 import 'package:runmares/features/location_info/domain/location_address.dart';
 import 'package:runmares/features/recording/domain/pace_calculator.dart';
@@ -20,6 +21,7 @@ class ShareableActivityCard extends StatelessWidget {
     this.weatherInfo,
     this.locationAddress,
     this.elevationInfo,
+    this.heartRateInfo,
     super.key,
   });
 
@@ -28,6 +30,7 @@ class ShareableActivityCard extends StatelessWidget {
   final WeatherInfo? weatherInfo;
   final LocationAddress? locationAddress;
   final ElevationInfo? elevationInfo;
+  final HeartRateInfo? heartRateInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -155,9 +158,11 @@ class ShareableActivityCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                weatherInfo != null
-                    ? '${weatherInfo!.emoji} ${weatherInfo!.temperatureC.round()}°C · $formattedDate'
-                    : formattedDate,
+                heartRateInfo != null
+                    ? '🫀 ${heartRateInfo!.avgBpm} BPM · $formattedDate'
+                    : weatherInfo != null
+                        ? '${weatherInfo!.emoji} ${weatherInfo!.temperatureC.round()}°C · $formattedDate'
+                        : formattedDate,
                 style: const TextStyle(
                   color: AppColors.textSecondaryDark,
                   fontSize: 11,
