@@ -8,18 +8,21 @@ class AppSettings {
     this.mapStyle = MapStyle.standard,
     this.audioAnnouncementsEnabled = true,
     this.themeMode = ThemeMode.dark,
+    this.weeklyGoalKm = 20.0,
   });
 
   final DistanceUnit distanceUnit;
   final MapStyle mapStyle;
   final bool audioAnnouncementsEnabled;
   final ThemeMode themeMode;
+  final double weeklyGoalKm;
 
   AppSettings copyWith({
     DistanceUnit? distanceUnit,
     MapStyle? mapStyle,
     bool? audioAnnouncementsEnabled,
     ThemeMode? themeMode,
+    double? weeklyGoalKm,
   }) {
     return AppSettings(
       distanceUnit: distanceUnit ?? this.distanceUnit,
@@ -27,6 +30,7 @@ class AppSettings {
       audioAnnouncementsEnabled:
           audioAnnouncementsEnabled ?? this.audioAnnouncementsEnabled,
       themeMode: themeMode ?? this.themeMode,
+      weeklyGoalKm: weeklyGoalKm ?? this.weeklyGoalKm,
     );
   }
 }

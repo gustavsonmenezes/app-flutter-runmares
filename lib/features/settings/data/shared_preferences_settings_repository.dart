@@ -12,6 +12,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
   static const String _mapStyleKey = 'map_style';
   static const String _audioAnnouncementsKey = 'audio_announcements';
   static const String _themeModeKey = 'theme_mode';
+  static const String _weeklyGoalKmKey = 'weekly_goal_km';
 
   final SharedPreferences _preferences;
 
@@ -27,6 +28,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       audioAnnouncementsEnabled:
           _preferences.getBool(_audioAnnouncementsKey) ?? true,
       themeMode: _read(ThemeMode.values, _themeModeKey, ThemeMode.dark),
+      weeklyGoalKm: _preferences.getDouble(_weeklyGoalKmKey) ?? 20.0,
     );
   }
 
@@ -39,6 +41,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       settings.audioAnnouncementsEnabled,
     );
     await _preferences.setString(_themeModeKey, settings.themeMode.name);
+    await _preferences.setDouble(_weeklyGoalKmKey, settings.weeklyGoalKm);
   }
 
   // Um valor desconhecido (por exemplo, de uma versão futura) volta ao padrão.
